@@ -7,20 +7,20 @@ export default {
   theme: {
     extend: {
       fontFamily: {
-        sans: ['Space Grotesk', 'sans-serif'],
-        display: ['Syne', 'sans-serif'],
+        sans: ['"DM Sans"', 'system-ui', 'sans-serif'],
+        display: ['"Bricolage Grotesque"', '"DM Sans"', 'system-ui', 'sans-serif'],
+        mono: ['"IBM Plex Mono"', 'ui-monospace', 'monospace'],
       },
       colors: {
-        cyan: {
-          primary: '#00d4aa',
-          secondary: '#00a8ff',
-        }
+        bg: 'var(--bg)',
+        fg: 'var(--fg)',
+        dim: 'var(--dim)',
+        dimmer: 'var(--dimmer)',
+        line: 'var(--line)',
+        mint: 'var(--mint)',
+        iris: 'var(--iris)',
+        rosy: 'var(--rosy)',
       },
-      animation: {
-        'float': 'float 4s ease-in-out infinite',
-        'pulse-ring': 'pulse-ring 2s ease-out infinite',
-        'scan': 'scan 3s linear infinite',
-      }
     },
   },
   plugins: [],

@@ -1,224 +1,293 @@
-import { useEffect, useState, useRef } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-scroll'
-import { FiGithub, FiLinkedin, FiInstagram, FiArrowDown } from 'react-icons/fi'
+import { FiGithub, FiLinkedin, FiInstagram, FiArrowUpRight } from 'react-icons/fi'
 
-const roles = ['Frontend Developer', 'UI / UX Enthusiast', 'React Developer', 'Web Builder']
+const rolesByLang = {
+  ID: [
+    'Fullstack Web & Mobile',
+    'DevOps & Server',
+    'Jaringan & Fiber Optic',
+    'Finance & Payroll',
+    'Design & Editing',
+  ],
+  EN: [
+    'Fullstack Web & Mobile',
+    'DevOps & Server',
+    'Networking & Fiber Optic',
+    'Finance & Payroll',
+    'Design & Editing',
+  ],
+}
 
-export default function Hero() {
+const descByLang = {
+  ID: 'Saya Fachry dari SMK Negeri 1 Cibinong jurusan Sistem Informasi Jaringan dan Aplikasi (SIJA), aktif di organisasi Nevtik. Saya memiliki dasar di server dan jaringan, mencakup administrasi server, konfigurasi jaringan komputer, dan fiber optik, serta pengalaman di pengembangan perangkat lunak. Saat PKL di PT Solu Filantropi, saya mulai dari IoT (widget sensor di ThingsBoard), lalu mengembangkan aplikasi web dan mobile dengan Vue, Next.js, PHP, Golang, dan Flutter, termasuk memegang Dahana VMS sendiri. Saya juga bekerja paruh waktu di Cafe Terasia menghitung gaji dan lembur karyawan dari data absen dan izin dengan Excel, dan freelance sebagai wedding helper. Terbuka untuk berbagai bidang pekerjaan dan siap terus belajar.',
+  EN: 'I am Fachry from SMK Negeri 1 Cibinong majoring in Network Information Systems and Applications (SIJA), active in the Nevtik organization. I have a foundation in servers and networking, covering server administration, computer network configuration, and fiber optics, along with experience in software development. During my internship at PT Solu Filantropi, I started with IoT (sensor widgets on ThingsBoard), then built web and mobile apps with Vue, Next.js, PHP, Golang, and Flutter, including maintaining Dahana VMS independently. I also work part-time at Cafe Terasia calculating employee salaries and overtime from attendance and leave records in Excel, and freelance as a wedding helper. Open to various fields and eager to keep learning.',
+}
+
+const socials = [
+  { icon: FiGithub, href: 'https://github.com/fheyri', label: 'GitHub' },
+  { icon: FiLinkedin, href: 'https://www.linkedin.com/in/fachry-ahmad-bb79b03bb/', label: 'LinkedIn' },
+  { icon: FiInstagram, href: 'https://instagram.com/ryfha.d', label: 'Instagram' },
+]
+
+export default function Hero({ lang = 'ID' }) {
+  const roles = rolesByLang[lang] || rolesByLang.ID
   const [roleIndex, setRoleIndex] = useState(0)
   const [displayed, setDisplayed] = useState('')
   const [deleting, setDeleting] = useState(false)
-  const cursorRef = useRef(null)
-  const followerRef = useRef(null)
+  const [underlineWidth, setUnderlineWidth] = useState(0)
+  const roleTextRef = useRef(null)
+  const cardRef = useRef(null)
+  const tiltEnabled = useRef(false)
 
-  // Typewriter
+  // Reset typewriter cleanly if language changes
   useEffect(() => {
-    const current = roles[roleIndex]
+    setRoleIndex(0)
+    setDeleting(false)
+    setDisplayed('')
+  }, [lang])
+
+  // Disable only 3D tilt on touch devices or reduced-motion
+  useEffect(() => {
+    const noHover = window.matchMedia('(hover: none), (pointer: coarse)').matches
+    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    tiltEnabled.current = !noHover && !reduced
+  }, [])
+
+  // Typewriter runs always (70ms type, 35ms delete, 1800ms pause)
+  useEffect(() => {
+    const current = roles[roleIndex % roles.length]
     let timeout
 
     if (!deleting && displayed.length < current.length) {
-      timeout = setTimeout(() => setDisplayed(current.slice(0, displayed.length + 1)), 80)
+      timeout = setTimeout(() => setDisplayed(current.slice(0, displayed.length + 1)), 70)
     } else if (!deleting && displayed.length === current.length) {
-      timeout = setTimeout(() => setDeleting(true), 2000)
+      timeout = setTimeout(() => setDeleting(true), 1800)
     } else if (deleting && displayed.length > 0) {
-      timeout = setTimeout(() => setDisplayed(current.slice(0, displayed.length - 1)), 40)
+      timeout = setTimeout(() => setDisplayed(current.slice(0, displayed.length - 1)), 35)
     } else if (deleting && displayed.length === 0) {
       setDeleting(false)
       setRoleIndex((i) => (i + 1) % roles.length)
     }
     return () => clearTimeout(timeout)
-  }, [displayed, deleting, roleIndex])
+  }, [displayed, deleting, roleIndex, roles])
 
-  // Custom cursor
+  // Measure typed role text accurately (including after webfont loads & resizes)
   useEffect(() => {
-    const cursor = cursorRef.current
-    const follower = followerRef.current
-    if (!cursor || !follower) return
-
-    let mouseX = 0, mouseY = 0
-    let followerX = 0, followerY = 0
-
-    const onMove = (e) => {
-      mouseX = e.clientX
-      mouseY = e.clientY
-      cursor.style.transform = `translate(${mouseX - 6}px, ${mouseY - 6}px)`
+    const measure = () => {
+      if (roleTextRef.current) {
+        setUnderlineWidth(roleTextRef.current.getBoundingClientRect().width)
+      }
     }
-    window.addEventListener('mousemove', onMove)
+    measure()
 
-    const animate = () => {
-      followerX += (mouseX - followerX - 18) * 0.1
-      followerY += (mouseY - followerY - 18) * 0.1
-      follower.style.transform = `translate(${followerX}px, ${followerY}px)`
-      requestAnimationFrame(animate)
+    let ro
+    if ('ResizeObserver' in window && roleTextRef.current) {
+      ro = new ResizeObserver(measure)
+      ro.observe(roleTextRef.current)
     }
-    animate()
 
-    return () => window.removeEventListener('mousemove', onMove)
-  }, [])
+    if (document.fonts && document.fonts.ready) {
+      document.fonts.ready.then(measure)
+    }
+
+    return () => {
+      if (ro) ro.disconnect()
+    }
+  }, [displayed, lang])
+
+  const handleCardMove = (e) => {
+    if (!tiltEnabled.current || !cardRef.current) return
+    const rect = cardRef.current.getBoundingClientRect()
+    const px = e.clientX - rect.left
+    const py = e.clientY - rect.top
+    const x = px / rect.width - 0.5
+    const y = py / rect.height - 0.5
+    const rotateX = (-y * 10).toFixed(2)
+    const rotateY = (x * 10).toFixed(2)
+    cardRef.current.style.transform = `perspective(1000px) rotateX(${rotateX}deg) rotateY(${rotateY}deg) rotateZ(2.5deg)`
+    cardRef.current.style.setProperty('--gx', `${px}px`)
+    cardRef.current.style.setProperty('--gy', `${py}px`)
+  }
+
+  const handleCardLeave = () => {
+    if (!cardRef.current) return
+    cardRef.current.style.transform = 'perspective(1000px) rotateX(0deg) rotateY(0deg) rotateZ(2.5deg)'
+  }
 
   return (
-    <>
-      {/* Custom Cursor */}
-      <div ref={cursorRef} className="cursor" />
-      <div ref={followerRef} className="cursor-follower" />
-      <div className="noise" />
+    <section
+      id="hero"
+      className="relative min-h-screen flex items-center pt-[112px] pb-16 lg:pt-[128px] lg:pb-24"
+    >
+      <div className="max-w-6xl mx-auto px-6 w-full">
+        <div className="grid grid-cols-1 lg:grid-cols-[1.1fr_0.9fr] gap-12 lg:gap-10 items-center">
+          {/* Left Column — Pure CSS Staggered Entrance (100ms intervals) */}
+          <div>
+            <p
+              className="hero-enter font-mono text-xs tracking-[0.26em] uppercase text-dimmer mb-5"
+              style={{ animationDelay: '0ms' }}
+            >
+              HALO, SAYA
+            </p>
 
-      <section id="hero" className="relative min-h-screen flex items-center overflow-hidden">
-        {/* Background blobs */}
-        <div className="absolute inset-0 pointer-events-none">
-          <div className="absolute top-1/4 left-1/4 w-[500px] h-[500px] bg-[#00d4aa]/5 rounded-full blur-[120px]" />
-          <div className="absolute bottom-1/4 right-1/4 w-[400px] h-[400px] bg-[#00a8ff]/5 rounded-full blur-[100px]" />
-        </div>
+            <h1
+              className="font-display font-extrabold tracking-[-0.035em] leading-[0.98] text-fg"
+              style={{ fontSize: 'clamp(3rem, 7.2vw, 6rem)' }}
+            >
+              <span className="block overflow-hidden pb-1">
+                <span className="hero-mask-line block" style={{ animationDelay: '100ms' }}>
+                  Fachry
+                </span>
+              </span>
+              <span className="block overflow-hidden pb-1">
+                <span className="hero-mask-line block" style={{ animationDelay: '200ms' }}>
+                  Ahmad
+                </span>
+              </span>
+            </h1>
 
-        {/* Grid lines */}
-        <div className="absolute inset-0 pointer-events-none opacity-[0.03]"
-          style={{
-            backgroundImage: 'linear-gradient(rgba(0,212,170,1) 1px, transparent 1px), linear-gradient(90deg, rgba(0,212,170,1) 1px, transparent 1px)',
-            backgroundSize: '60px 60px'
-          }}
-        />
-
-        <div className="max-w-6xl mx-auto px-6 py-32 w-full">
-          <div className="grid lg:grid-cols-2 gap-16 items-center">
-            {/* Left Content */}
-            <div>
-              {/* Badge */}
-              <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full border border-[#00d4aa]/20 bg-[#00d4aa]/5 mb-8">
-                <span className="w-2 h-2 rounded-full bg-[#00d4aa] pulse-ring" />
-                <span className="text-[#00d4aa] text-xs font-medium tracking-widest uppercase">Available for work</span>
-              </div>
-
-              {/* Name */}
-              <h1 className="font-['Syne'] font-extrabold leading-[1.05] mb-4">
-                <span className="text-white/40 text-lg font-normal block mb-2 tracking-widest uppercase">Halo, Saya</span>
-                <span className="text-5xl md:text-6xl lg:text-7xl text-white block">Fachry</span>
-                <span className="text-5xl md:text-6xl lg:text-7xl gradient-text glow-text block">Ahmad</span>
-              </h1>
-
-              {/* Role typewriter */}
-              <div className="flex items-center gap-3 mb-6 h-10">
-                <div className="w-1 h-8 bg-[#00d4aa] rounded-full" />
-                <p className="text-xl text-white/70 font-medium">
+            {/* Typewriter role with smooth width-tracking mint underline */}
+            <div
+              className="hero-enter mt-5 h-10 flex items-center"
+              style={{ animationDelay: '300ms' }}
+            >
+              <div className="relative inline-flex items-center pb-1.5">
+                <span
+                  ref={roleTextRef}
+                  className="text-lg md:text-xl font-semibold text-fg whitespace-nowrap"
+                >
                   {displayed}
-                  <span className="animate-pulse text-[#00d4aa]">|</span>
-                </p>
-              </div>
-
-              {/* Bio */}
-              <p className="text-white/50 text-base leading-relaxed max-w-md mb-10">
-                Membangun antarmuka web yang indah, responsif, dan berperforma tinggi.
-                Saya mengubah desain menjadi pengalaman digital yang berkesan dan intuitif.
-              </p>
-
-              {/* Social Links */}
-              <div className="flex items-center gap-4 mb-10">
-                {[
-                  { icon: FiGithub, href: 'https://github.com', label: 'GitHub' },
-                  { icon: FiLinkedin, href: 'https://www.linkedin.com/in/fachry-ahmad-bb79b03bb/', label: 'LinkedIn' },
-                  { icon: FiInstagram, href: 'https://instagram.com/ryfha.d', label: 'Instagram' },
-                ].map(({ icon: Icon, href, label }) => (
-                  <a
-                    key={label}
-                    href={href}
-                    target="_blank"
-                    rel="noreferrer"
-                    aria-label={label}
-                    className="w-10 h-10 rounded-xl border border-white/10 flex items-center justify-center text-white/50 hover:text-[#00d4aa] hover:border-[#00d4aa]/40 hover:bg-[#00d4aa]/5 transition-all duration-300"
-                  >
-                    <Icon size={16} />
-                  </a>
-                ))}
-              </div>
-
-              {/* CTAs */}
-              <div className="flex flex-wrap gap-4">
-                <Link
-                  to="projects"
-                  smooth={true}
-                  duration={600}
-                  className="cursor-pointer inline-flex items-center gap-2 px-7 py-3.5 bg-[#00d4aa] text-[#080c10] font-semibold rounded-full hover:bg-[#00bfa0] transition-all duration-300 hover:scale-105 active:scale-95"
-                >
-                  Lihat Proyek
-                  <svg width="14" height="14" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M7 17L17 7M17 7H7M17 7v10"/></svg>
-                </Link>
-                <Link
-                  to="contact"
-                  smooth={true}
-                  duration={600}
-                  className="cursor-pointer inline-flex items-center gap-2 px-7 py-3.5 rounded-full border border-white/15 text-white/80 font-medium hover:border-white/40 hover:text-white transition-all duration-300"
-                >
-                  Kontak Saya
-                </Link>
+                </span>
+                <span className="text-mint text-lg md:text-xl font-semibold ml-0.5 blink">|</span>
+                <span
+                  aria-hidden="true"
+                  className="absolute left-0 bottom-0 h-[2px] w-[1px] bg-mint origin-left"
+                  style={{
+                    transform: `scaleX(${Math.max(12, underlineWidth)})`,
+                    transition: 'transform 0.16s cubic-bezier(0.2, 0.7, 0.2, 1)',
+                  }}
+                />
               </div>
             </div>
 
-            {/* Right — Profile Card */}
-            <div className="flex justify-center lg:justify-end">
-              <div className="relative float-animation">
-                {/* Main card */}
-                <div className="relative w-[300px] h-[420px] rounded-3xl overflow-hidden border border-white/10 glow">
-                  <div className="absolute inset-0 bg-gradient-to-br from-[#0d2a2a] via-[#0f1f2e] to-[#080c10]" />
+            <p
+              className="hero-enter text-dim text-base md:text-lg leading-relaxed max-w-xl mt-6"
+              style={{ animationDelay: '400ms' }}
+            >
+              {descByLang[lang] || descByLang.ID}
+            </p>
 
-                  {/* Scan line effect */}
-                  <div className="absolute inset-0 overflow-hidden opacity-30">
-                    <div className="scan-line absolute w-full h-1 bg-gradient-to-r from-transparent via-[#00d4aa] to-transparent" />
-                  </div>
+            {/* Social Icons */}
+            <div
+              className="hero-enter flex items-center gap-3 mt-8"
+              style={{ animationDelay: '500ms' }}
+            >
+              {socials.map(({ icon: Icon, href, label }) => (
+                <a
+                  key={label}
+                  href={href}
+                  target="_blank"
+                  rel="noreferrer"
+                  aria-label={label}
+                  className="social-box"
+                >
+                  <Icon size={18} />
+                </a>
+              ))}
+            </div>
 
-                  {/* Decorative circles */}
-                  <div className="absolute top-8 right-8 w-24 h-24 rounded-full border border-[#00d4aa]/20" />
-                  <div className="absolute top-12 right-12 w-16 h-16 rounded-full border border-[#00d4aa]/10" />
-                  <div className="absolute bottom-24 left-6 w-8 h-8 rounded-full bg-[#00d4aa]/20" />
-
-                  {/* Avatar */}
-                  <div className="absolute inset-0 flex flex-col items-center justify-center">
-                    <div className="w-28 h-28 rounded-full border-2 border-[#00d4aa]/50 overflow-hidden mb-4">
-                      <img
-                        src="/hero2.jpeg"
-                        alt="Fachry Ahmad"
-                        className="absolute inset-0 w-full h-full object-cover"
-                      />
-                    </div>
-                    <p className="text-white font-['Syne'] font-bold text-xl">Fachry Ahmad</p>
-                    <p className="text-[#00d4aa] text-sm mt-1">Frontend Developer</p>
-                  </div>
-
-                  {/* Bottom bar */}
-                  <div className="absolute bottom-0 left-0 right-0 p-4 bg-gradient-to-t from-black/80 to-transparent">
-                    <div className="flex items-center justify-between">
-                      <div className="flex items-center gap-2">
-                        <div className="w-2 h-2 rounded-full bg-[#00d4aa]" />
-                        <span className="text-white/60 text-xs">Online</span>
-                      </div>
-                    </div>
-                  </div>
-                </div>
-
-                {/* Floating badges */}
-                <div className="absolute -top-4 -right-4 bg-[#0d1a14] border border-[#00d4aa]/30 rounded-2xl px-4 py-2 flex items-center gap-2">
-                  <span className="text-[#00d4aa] text-lg">⚛️</span>
-                  <div>
-                    <p className="text-white text-xs font-semibold">React</p>
-                    <p className="text-white/40 text-xs">Developer</p>
-                  </div>
-                </div>
-                <div className="absolute -bottom-4 -left-4 bg-[#0d1a14] border border-[#00a8ff]/30 rounded-2xl px-4 py-2 flex items-center gap-2">
-                  <span className="text-[#00a8ff] text-lg">🎨</span>
-                  <div>
-                    <p className="text-white text-xs font-semibold">UI / UX</p>
-                    <p className="text-white/40 text-xs">Enthusiast</p>
-                  </div>
-                </div>
-              </div>
+            {/* Action Buttons — identical height */}
+            <div
+              className="hero-enter flex flex-wrap items-center gap-3.5 mt-8"
+              style={{ animationDelay: '600ms' }}
+            >
+              <Link
+                to="projects"
+                smooth={true}
+                duration={600}
+                offset={-96}
+                className="cta-shine group cursor-pointer inline-flex items-center justify-center gap-2 h-[48px] px-6 rounded-full border border-transparent bg-fg text-bg text-sm font-semibold hover:bg-mint transition-colors duration-250"
+              >
+                <span>Lihat Proyek</span>
+                <FiArrowUpRight
+                  size={16}
+                  className="transition-transform duration-300 group-hover:translate-x-[2px] group-hover:-translate-y-[2px]"
+                />
+              </Link>
+              <Link
+                to="contact"
+                smooth={true}
+                duration={600}
+                offset={-96}
+                className="cursor-pointer inline-flex items-center justify-center gap-2 h-[48px] px-6 rounded-full border border-line text-fg text-sm font-medium hover:border-white/30 hover:bg-white/[0.04] transition-colors duration-250"
+              >
+                Kontak Saya
+              </Link>
             </div>
           </div>
 
-          {/* Scroll indicator */}
-          <div className="absolute bottom-10 left-1/2 -translate-x-1/2 flex flex-col items-center gap-2 animate-bounce">
-            <span className="text-white/30 text-xs tracking-widest uppercase">Scroll</span>
-            <FiArrowDown size={14} className="text-white/30" />
+          {/* Right Column — Clean Tilted Photo Card (enters 8deg -> 2.5deg) */}
+          <div className="flex justify-center lg:justify-end">
+            <div
+              className="hero-card-enter relative w-full max-w-[350px] py-4"
+              style={{ animationDelay: '200ms' }}
+            >
+              {/* Floating Chip 1 */}
+              <div
+                className="float-chip hidden sm:flex items-center gap-2 absolute -top-1 -left-6 z-20 px-3.5 py-2 rounded-full border border-line bg-[#111118]/90 backdrop-blur-md shadow-[0_12px_30px_rgba(0,0,0,0.45)]"
+              >
+                <span className="w-1.5 h-1.5 rounded-full bg-mint" />
+                <span className="font-mono text-[11px] text-fg/85">Vue · Next.js · Golang</span>
+              </div>
+
+              {/* Photo Card (clean portrait without embedded text) */}
+              <div
+                ref={cardRef}
+                onMouseMove={handleCardMove}
+                onMouseLeave={handleCardLeave}
+                style={{
+                  transform: 'perspective(1000px) rotateX(0deg) rotateY(0deg) rotateZ(2.5deg)',
+                  transition: 'transform 0.35s cubic-bezier(0.2, 0.7, 0.2, 1)',
+                  willChange: 'transform',
+                }}
+                className="hero-card-surface relative aspect-[4/5] w-full rounded-[22px] overflow-hidden border border-line bg-[#121218] shadow-[0_30px_80px_rgba(0,0,0,0.7),0_0_0_1px_rgba(255,255,255,0.04)]"
+              >
+                <img
+                  src="/about.jpeg"
+                  alt="Fachry Ahmad"
+                  width="896"
+                  height="1195"
+                  className="w-full h-full object-cover object-center"
+                />
+                <div aria-hidden="true" className="hero-card-glare" />
+                <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/20 to-transparent" />
+                <div className="absolute inset-x-0 bottom-0 p-6">
+                  <p className="text-fg font-bold text-lg leading-tight">Fachry Ahmad</p>
+                  <p className="font-mono text-xs text-mint mt-1">Software Developer</p>
+                </div>
+              </div>
+
+              {/* Floating Chip 2 */}
+              <div
+                className="float-chip hidden sm:flex items-center gap-2 absolute -bottom-1 -right-4 z-20 px-3.5 py-2 rounded-full border border-line bg-[#111118]/90 backdrop-blur-md shadow-[0_12px_30px_rgba(0,0,0,0.45)]"
+                style={{ animationDelay: '2.2s' }}
+              >
+                <span className="w-1.5 h-1.5 rounded-full bg-iris" />
+                <span className="font-mono text-[11px] text-fg/85">Flutter · ThingsBoard · Docker</span>
+              </div>
+            </div>
           </div>
         </div>
-      </section>
-    </>
+      </div>
+
+      {/* Scroll Indicator (Desktop only) */}
+      <div className="hidden lg:flex flex-col items-center gap-2 absolute bottom-6 left-1/2 -translate-x-1/2 pointer-events-none">
+        <span className="font-mono text-[10px] tracking-[0.25em] uppercase text-dimmer">
+          scroll
+        </span>
+        <span className="w-px h-7 bg-gradient-to-b from-mint/70 to-transparent" />
+      </div>
+    </section>
   )
 }

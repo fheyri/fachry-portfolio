@@ -5,46 +5,48 @@ export default function Footer() {
   const year = new Date().getFullYear()
 
   return (
-    <footer className="border-t border-white/5 py-10 relative">
+    <footer className="border-t border-line py-6 relative">
       <div className="max-w-6xl mx-auto px-6">
-        <div className="flex flex-col md:flex-row items-center justify-between gap-6">
+        <div className="flex flex-col sm:flex-row items-center justify-between gap-4">
           {/* Logo */}
-          <div className="flex items-center gap-2">
-            <div className="w-7 h-7 rounded-lg bg-[#00d4aa] flex items-center justify-center">
-              <span className="text-[#080c10] font-bold text-xs font-['Syne']">F</span>
-            </div>
-            <span className="font-['Syne'] font-bold text-base">
-              Fachry<span className="text-[#00d4aa]">.</span>
-            </span>
-          </div>
+          <span className="font-extrabold text-sm tracking-[-0.02em] text-fg">
+            fachry<span className="text-mint">.</span>
+          </span>
 
           {/* Copyright */}
-          <p className="text-white/25 text-xs text-center">
-            © {year} Fachry Ahmad. Dibuat dengan ☕ dan semangat.
+          <p className="font-mono text-[11px] text-dimmer text-center">
+            © {year} Fachry Ahmad.
           </p>
 
           {/* Socials + Back to top */}
           <div className="flex items-center gap-4">
             {[
-              { icon: FiGithub, href: 'https://github.com' },
-              { icon: FiLinkedin, href: 'https://www.linkedin.com/in/fachry-ahmad-bb79b03bb/' },
-              { icon: FiInstagram, href: 'https://instagram.com/ryfha.d' },
-            ].map(({ icon: Icon, href }, i) => (
-              <a key={i} href={href} target="_blank" rel="noreferrer"
-                className="text-white/30 hover:text-[#00d4aa] transition-colors duration-300">
-                <Icon size={15} />
+              { icon: FiGithub, href: 'https://github.com/fheyri', label: 'GitHub' },
+              { icon: FiLinkedin, href: 'https://www.linkedin.com/in/fachry-ahmad-bb79b03bb/', label: 'LinkedIn' },
+              { icon: FiInstagram, href: 'https://instagram.com/ryfha.d', label: 'Instagram' },
+            ].map(({ icon: Icon, href, label }) => (
+              <a
+                key={label}
+                href={href}
+                target="_blank"
+                rel="noreferrer"
+                aria-label={label}
+                className="text-dimmer hover:text-mint transition-colors duration-200"
+              >
+                <Icon size={14} />
               </a>
             ))}
 
-            <div className="w-px h-4 bg-white/10" />
+            <span className="w-px h-3.5 bg-line" />
 
             <Link
               to="hero"
               smooth={true}
-              duration={800}
-              className="cursor-pointer w-8 h-8 rounded-full border border-white/10 flex items-center justify-center text-white/40 hover:border-[#00d4aa]/40 hover:text-[#00d4aa] transition-all duration-300"
+              duration={600}
+              aria-label="Kembali ke atas"
+              className="cursor-pointer text-dimmer hover:text-mint transition-colors duration-200"
             >
-              <FiArrowUp size={13} />
+              <FiArrowUp size={14} />
             </Link>
           </div>
         </div>

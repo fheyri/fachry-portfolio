@@ -703,10 +703,10 @@ export default function About({ lang = 'ID' }) {
             {/* Download CV — outline pill */}
             <div className="reveal">
               <a
-                href="/cv-fachry-ahmad-front-end.pdf"
+                href="/CV_Fachry_Ahmad.pdf"
                 target="_blank"
                 rel="noopener noreferrer"
-                download
+                download="CV_Fachry_Ahmad.pdf"
                 className="group inline-flex items-center gap-2.5 px-6 py-3 rounded-full border border-line text-fg text-sm font-medium hover:border-mint hover:text-mint transition-colors duration-250"
               >
                 <FiDownload
